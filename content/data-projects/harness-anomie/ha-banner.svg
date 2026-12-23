@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="ha-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0d14"/>
+      <stop offset="100%" stop-color="#111820"/>
+    </linearGradient>
+    <linearGradient id="ha-rust-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e07055" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#e07055" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ha-bg)"/>
+  <!-- Subtle grid -->
+  <g stroke="rgba(255,255,255,0.05)" stroke-width="1">
+    <line x1="120" y1="120" x2="1080" y2="120"/>
+    <line x1="120" y1="220" x2="1080" y2="220"/>
+    <line x1="120" y1="320" x2="1080" y2="320"/>
+    <line x1="120" y1="420" x2="1080" y2="420"/>
+    <line x1="120" y1="520" x2="1080" y2="520"/>
+    <line x1="920" y1="100" x2="920" y2="530" stroke="#e07055" stroke-opacity="0.35" stroke-dasharray="6,6"/>
+  </g>
+  <!-- Area under open-weight ritualism curve -->
+  <path d="M 140 500 L 270 462 L 400 422 L 530 398 L 660 356 L 790 308 L 920 282 L 1050 264 L 1050 520 L 140 520 Z" fill="url(#ha-rust-grad)"/>
+  <!-- Frontier flat line -->
+  <polyline points="140,510 270,498 400,500 530,502 660,501 790,501 920,501 1050,494" fill="none" stroke="#7db800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Small 7B curve -->
+  <polyline points="140,496 270,470 400,438 530,415 660,392 790,376 920,350 1050,432" fill="none" stroke="#a8c8d8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Mid-open 72B curve -->
+  <polyline points="140,500 270,462 400,422 530,398 660,356 790,308 920,282 1050,478" fill="none" stroke="#e07055" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Terminal fail spike marker -->
+  <circle cx="1050" cy="145" r="7" fill="#e07055"/>
+  <line x1="1050" y1="478" x2="1050" y2="155" stroke="#e07055" stroke-width="2.5" stroke-dasharray="4,4"/>
+  <!-- Labels -->
+  <text x="120" y="74" font-family="'Space Mono', monospace" font-size="18" fill="#7db800" letter-spacing="3">OSWORLD-VERIFIED · 163,820 STEPS · 6,498 TRAJECTORIES</text>
+  <text x="120" y="108" font-family="'Outfit', sans-serif" font-size="34" font-weight="700" fill="rgba(255,255,255,0.92)">Harness Anomie Under Step Budgets</text>
+  <text x="932" y="136" font-family="'Space Mono', monospace" font-size="14" fill="#e07055">near_cap &lt;= 0.15</text>
+  <text x="1008" y="170" font-family="'Space Mono', monospace" font-size="13" fill="rgba(255,255,255,0.65)">88.9% FAIL</text>
+  <text x="720" y="275" font-family="'Space Mono', monospace" font-size="14" fill="#e07055">uitars-72b-dpo (ritualism)</text>
+  <text x="720" y="340" font-family="'Space Mono', monospace" font-size="14" fill="#a8c8d8">7B open-weight (ritualism)</text>
+  <text x="720" y="484" font-family="'Space Mono', monospace" font-size="14" fill="#7db800">frontier (claude / o3)</text>
+</svg>
