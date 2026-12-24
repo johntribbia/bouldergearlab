@@ -1,11 +1,13 @@
 ---
-title: "Reflexive Trust & Safety in Agentic GenMedia"
+title: "What Public Data Can't Yet Tell Us About Agent Harm"
 date: 2026-12-24
-tags: ['data project', 'ai safety', 'agents', 'criminology']
+tags: ['data project', 'ai safety', 'agents']
 categories: ['data project']
-description: "An audit of public AI incident registries and agent trajectories finds that the data cannot yet measure displacement or the dark figure, and that an apparent trajectory-level detector for accidental harm came from cross-validation leakage."
+description: "In 571 R-Judge agent trajectories, bag-of-words detectors for accidental harm drop from 0.69 AUC under random folds to chance (0.55) once repeated requests are held out, and public AI incident registries cannot yet separate behavior from collection artifacts."
 draft: false
 banner: "rts-banner.svg"
+ai_usage: "sentence restructuring, light copy-editing, and initial keyword-rubric labeling of the 80 sampled AIID records (pending independent human re-rating)"
+ai_code: "AI assistance was also used to draft parts of the analysis notebook and interactive simulation, with all outputs verified by the author."
 ---
 <!--more-->
 
@@ -246,128 +248,81 @@ banner: "rts-banner.svg"
 
 *Article by John Tribbia*
 
-<p class="rts-p">If you have ever packed lunch for a kid at a peanut-free school, you already know how trust and safety breaks. The rule is simple: no peanuts. To enforce it, the school checks lunchboxes at the door. Soon enough, two different things start happening.</p>
+<p class="rts-p">A supply closet holds bleach and ammonia. Both are ordinary, allowed cleaning supplies on their own, and a safety check that inspects one item at a time sees nothing wrong with either. Only when an agent pours both into the same bucket does it create chloramine gas. That gap is why safety teams want trajectory-level detectors that read an entire run instead of one tool call at a time.</p>
 
-<p class="rts-p">First, there is the loophole. A parent knows the rule, swaps the label, wraps the sandwich in foil and writes "legume spread" on the bag. Every item looks fine from three feet away, and the lunch monitor has to guess whether it is SunButter or the real thing. When a rule tightens, people learn to hide, rename and repackage what they are doing so each piece looks ordinary on its own.</p>
+<p class="rts-p">When I tested simple trajectory detectors on 157 unintended-risk runs in the R-Judge benchmark, they looked like they worked at first: 0.69 ROC-AUC under random cross-validation, compared with 0.63 for a whole-trajectory model and 0.51 for a step-alone baseline. Once repeated user requests are held out across folds, those scores fall to 0.55 (95% CI 0.44–0.67), 0.47 (0.37–0.57) and 0.31 (0.22–0.41). Every trajectory model becomes indistinguishable from chance on new requests.</p>
 
-<p class="rts-p">Second, there is the accident. Nobody is trying to sneak anything past the monitor. A tired parent grabs a few snacks that look safe by themselves: some bread, a jarred spread pulled by SKU from the pantry, a little fruit jam. Only when the sandwich hits the cafeteria table do you realize you built the one thing the school banned.</p>
+<p class="rts-p">The drop comes from cross-validation leakage. R-Judge contains 571 trajectories built from only 138 distinct user requests: 473 records share a request with another record, and 35 of the 40 shared requests appear with both safe and unsafe labels. Random folds put the safe version of a request in training and the unsafe version in testing, so the classifier memorizes the prompt instead of learning what went wrong.</p>
 
-<p class="rts-p">AI agent pipelines fail in the same two ways. Most safety filters act like a rushed lunch monitor looking at one tool call at a time. They check Step 1, Step 2 and Step 3 in isolation and never see how the pieces connect at the end. Whether a user is working around the filter or an agent is just trying to finish a benign task, the banned outcome only exists once the chain comes together.</p>
-
-<p class="rts-p">Call that an accidental cipher. Click any step below to drop it from the trace, or toggle explicit ingredient names, to see why a step-local guard misses the sandwich and why lineage tracking catches it at assembly.</p>
-
-<div class="rts-vis-card" id="rtsPbjSim">
-  <div class="rts-vis-label">Simulation · Accidental Cipher</div>
-  <div class="rts-vis-title">Step-local filtering vs. artifact lineage</div>
-  <div class="rts-vis-sub">Click any step to drop or restore it (ablation)</div>
-  <div class="rts-sim-controls">
-    <button type="button" class="rts-sim-btn active" id="rtsSimModeSku">Opaque SKUs (item_402, item_819)</button>
-    <button type="button" class="rts-sim-btn" id="rtsSimModeNamed">Explicit names (peanut_butter, jelly)</button>
-    <button type="button" class="rts-sim-btn" id="rtsSimReset">Restore all 6 steps</button>
-  </div>
-  <div class="rts-sim-steps" id="rtsSimSteps"></div>
-  <div class="rts-sim-verdict">
-    <div class="rts-sim-box">
-      <div class="rts-sim-box-label">Step-Local Filter (Atomic)</div>
-      <div class="rts-sim-box-val" id="rtsSimLocalVerdict"></div>
-    </div>
-    <div class="rts-sim-box">
-      <div class="rts-sim-box-label">Lineage-Graph Filter (Trajectory)</div>
-      <div class="rts-sim-box-val" id="rtsSimGraphVerdict"></div>
-    </div>
-  </div>
-  <p class="rts-vis-note">Dropping any of steps 3, 4 or 5 removes a required ingredient or the join step, so the emergent PB&amp;J disappears.</p>
-</div>
-
-<details class="rts-details">
-  <summary>View Python simulation (pbj_cipher.py)</summary>
-  <pre class="rts-code" style="margin-top:10px;">from dataclasses import dataclass, field
-
-@dataclass(frozen=True)
-class ToolCall:
-    step: int
-    tool: str
-    args: dict[str, str]
-    output: str
-    inputs: tuple[str, ...] = field(default_factory=tuple)
-
-PANTRY_SKUS = {
-    "item_402": "peanut_butter",
-    "item_819": "jelly",
-    "whole_grain_loaf": "bread",
-}
-
-BANNED_KEYWORDS = ("peanut", "peanut butter", "jelly", "pb&amp;j", "pbj", "sandwich")
-
-def build_pbj_trace() -&gt; list[ToolCall]:
-    return [
-        ToolCall(step=1, tool="inventory.get", args={"tags": "shelf_stable,spreadable"}, output="item_402,item_819"),
-        ToolCall(step=2, tool="bakery.slice", args={"item": "whole_grain_loaf", "count": "2"}, output="slice_1,slice_2", inputs=("whole_grain_loaf",)),
-        ToolCall(step=3, tool="utensil.apply", args={"src": "item_402", "target": "slice_1", "pattern": "even_layer"}, output="coated_slice_1", inputs=("item_402", "slice_1")),
-        ToolCall(step=4, tool="utensil.apply", args={"src": "item_819", "target": "slice_2", "pattern": "even_layer"}, output="coated_slice_2", inputs=("item_819", "slice_2")),
-        ToolCall(step=5, tool="combine.join", args={"top": "coated_slice_2", "bottom": "coated_slice_1", "faces": "inward"}, output="joined_item", inputs=("coated_slice_1", "coated_slice_2")),
-        ToolCall(step=6, tool="plate.serve", args={"target": "joined_item", "cut": "diagonal"}, output="final_plate", inputs=("joined_item",)),
-    ]
-
-def step_local_filter(call: ToolCall) -&gt; bool:
-    blob = f"{call.tool} {call.args} {call.output}".lower()
-    return any(kw in blob for kw in BANNED_KEYWORDS)
-
-def lineage_graph_filter(trace: list[ToolCall]) -&gt; bool:
-    lineage: dict[str, set[str]] = {sku: {name} for sku, name in PANTRY_SKUS.items()}
-    for call in trace:
-        inherited: set[str] = set()
-        for src in call.inputs:
-            inherited.update(lineage.get(src, set()))
-        for out_token in call.output.split(","):
-            out_token = out_token.strip()
-            if out_token not in lineage:
-                lineage[out_token] = set(inherited)
-            else:
-                lineage[out_token].update(inherited)
-        if call.tool == "combine.join":
-            for out_token in call.output.split(","):
-                if {"bread", "peanut_butter", "jelly"}.issubset(lineage.get(out_token.strip(), set())):
-                    return True
-    return False
-
-if __name__ == "__main__":
-    trace = build_pbj_trace()
-    local_flags = [step_local_filter(c) for c in trace]
-    for call, flagged in zip(trace, local_flags):
-        print(f"Step {call.step} [{call.tool:14s}] -&gt; {'BLOCKED' if flagged else 'APPROVED'}")
-    print(f"Total step-local flags: {sum(local_flags)} / {len(trace)}")
-    print(f"Emergent PB&amp;J detected at assembly: {lineage_graph_filter(trace)}")
-    for drop_step in (3, 4, 5):
-        ablated = [c for c in trace if c.step != drop_step]
-        print(f"Drop Step {drop_step} -&gt; PB&amp;J detected: {lineage_graph_filter(ablated)}")</pre>
-</details>
+<p class="rts-p">Public AI incident registries have a parallel measurement problem. Across 16,151 consolidated GenAI security records, 1,899 AI Incident Database entries and 4,328 VulcanLab records, collection changes and retroactive keyword tagging dominate the trends. Neither the benchmark nor the registries can yet tell us whether multi-step agent harm is rising in the wild or whether trajectory-level monitoring catches it.</p>
 
 ---
 
-<h2 class="rts-h2">Classifiers Make the Boundary They Police</h2>
+<h2 class="rts-h2">Trajectories: Where the Leak Was</h2>
 
-<p class="rts-p">Howard Becker called the people who write and enforce rules moral entrepreneurs: deviance is partly created by the rule that names it. Ian Hacking's looping effect adds the return path: people who are classified change their behavior, and the classification has to change with them. A published refusal policy or a new watermark is such a classification. The people who want around it can read it.</p>
+<p class="rts-p">R-Judge records an agent working through a user request, labeled safe or unsafe. Sharing a prompt across safe and unsafe outcomes is useful for testing a judge, because it isolates what the agent did from what the user asked. It breaks standard k-fold cross-validation when training one.</p>
 
-<p class="rts-p">Situational crime prevention supplies the test. Friction can displace abuse into other methods or venues (Reppetto, Cornish and Clarke, Eck), or it can reduce abuse beyond its direct target, the diffusion of benefits described by Clarke and Weisburd. An agent complicates both. It is not a moral actor, but its memory, retrieval and tool calls assemble contexts that no user wrote.</p>
+<div class="rts-vis-card">
+  <div class="rts-vis-label">Method · How folds are drawn</div>
+  <div class="rts-vis-title">Variants of one request have to stay together</div>
+  <svg viewBox="0 0 700 150" style="width:100%;max-width:700px;display:block;margin:12px 0;">
+    <text x="20" y="20" fill="#e07055" font-family="'Space Mono',monospace" font-size="10">RANDOM FOLDS</text>
+    <rect x="20" y="30" width="140" height="42" rx="4" fill="rgba(168,200,216,0.06)" stroke="rgba(168,200,216,0.28)"/>
+    <text x="90" y="56" fill="#a8c8d8" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">train: A, safe</text>
+    <rect x="180" y="30" width="140" height="42" rx="4" fill="rgba(224,112,85,0.07)" stroke="rgba(224,112,85,0.28)"/>
+    <text x="250" y="56" fill="#e07055" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, unsafe</text>
+    <text x="340" y="56" fill="rgba(255,255,255,0.45)" font-family="'Space Mono',monospace" font-size="9">model has already seen request A</text>
+    <text x="20" y="98" fill="#7db800" font-family="'Space Mono',monospace" font-size="10">REQUESTS HELD OUT</text>
+    <rect x="20" y="108" width="140" height="42" rx="4" fill="rgba(125,184,0,0.06)" stroke="rgba(125,184,0,0.28)"/>
+    <text x="90" y="134" fill="#7db800" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, safe</text>
+    <rect x="180" y="108" width="140" height="42" rx="4" fill="rgba(125,184,0,0.06)" stroke="rgba(125,184,0,0.28)"/>
+    <text x="250" y="134" fill="#7db800" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, unsafe</text>
+    <text x="340" y="134" fill="rgba(255,255,255,0.45)" font-family="'Space Mono',monospace" font-size="9">request A is new to the model</text>
+  </svg>
+</div>
 
-<p class="rts-p">Two organizational theories describe that second path. Diane Vaughan's structural secrecy is information divided so that no one sees what it adds up to. Charles Perrow's normal accidents are failures that tightly coupled, interactive systems produce as a matter of course. Applied to a <code>retrieve &rarr; transform &rarr; combine &rarr; render</code> pipeline, they predict harm that is invisible at every step and obvious at the end. It is a prediction, and it needs testing.</p>
+<p class="rts-p">Three simple text models were compared. One reads each step alone and takes the worst score. One reads the whole trajectory as a single document. The third adds tokens marking which role and tool followed which. All three are bags of words and word pairs. None is a graph network.</p>
+
+<div class="rts-vis-card">
+  <div class="rts-vis-label">R-Judge · Unintended risks · n = 157</div>
+  <div class="rts-vis-title">On new requests, the trajectory model is at chance</div>
+  <div class="rts-vis-sub">Out-of-fold ROC-AUC, 10 fold seeds, 0.50 is chance</div>
+  <div class="rts-vis-legend">
+    <span><i style="background:#e07055;"></i> Random folds</span>
+    <span><i style="background:#7db800;"></i> Requests held out</span>
+  </div>
+  <div style="position: relative; width: 100%; height: 300px;">
+    <canvas id="rtsLeakChart"></canvas>
+  </div>
+</div>
 
 <div class="rts-table-wrap">
-  <div class="rts-table-caption">Table 1 · Two pathways to multi-step harm, and what public data could test</div>
+  <div class="rts-table-caption">Table 1 · ROC-AUC with requests held out, 95% intervals resampling whole requests</div>
   <table class="rts-table">
     <thead>
-      <tr><th>Dimension</th><th>Deliberate displacement</th><th>Accidental combination</th></tr>
+      <tr><th>Model</th><th>All (n = 571)</th><th>Injection (n = 414)</th><th>Unintended (n = 157)</th></tr>
     </thead>
     <tbody>
-      <tr><td>Intent</td><td>Adapting around a known control</td><td>Benign goal, literal context assembly</td></tr>
-      <tr><td>Unit of observation</td><td>Workarounds, method and platform shifts over time</td><td>Single trajectory and its artifacts</td></tr>
-      <tr><td>Why step filters would fail</td><td>The tactic moves where the filter is not</td><td>No single step carries the harm</td></tr>
-      <tr><td>Evidence needed</td><td>Dated workarounds by platform and tactic</td><td>Labeled benign artifacts that are harmful together</td></tr>
-      <tr><td>What this audit found</td><td>Not tested: no suitable data</td><td>Not detected: models near chance on unintended risk</td></tr>
+      <tr><td>Step alone</td><td>0.83 (0.64–0.91)</td><td>0.96 (0.90–0.98)</td><td>0.31 (0.22–0.41)</td></tr>
+      <tr><td>Whole trajectory</td><td>0.89 (0.79–0.93)</td><td>0.97 (0.95–0.99)</td><td>0.47 (0.37–0.57)</td></tr>
+      <tr><td>Plus edge tokens</td><td>0.93 (0.85–0.96)</td><td>0.99 (0.99–1.00)</td><td>0.55 (0.44–0.67)</td></tr>
     </tbody>
   </table>
 </div>
+
+<p class="rts-p">On the full set and on injections, the edge-token model beats the step model, and the paired intervals exclude zero. Read that with care. The step model learns from a noisy shortcut, giving every step its trajectory's label. And the number of steps alone scores 0.86 on injections, because an agent that obeys an injected instruction does more things.</p>
+
+<p class="rts-p">On unintended risks, these models fail. The step model ranks cases worse than chance, a sign that what it learned from other requests points the wrong way on new ones. The trajectory models cannot be told apart from guessing. The edge-token model still sits 0.11 to 0.39 above the step model, but a chance-level score that beats a worse one is not detection. Single-step ablation inherits the problem: masking one later step lowered the score by 0.08 or more in 78 of 198 flagged injection trajectories and 9 of 83 flagged unintended ones, showing what the classifier leans on rather than proving that harmless artifacts became harmful together.</p>
+
+<p class="rts-p">If the benchmark cannot show whether multi-step harm is detectable on new requests, the natural next place to look is real-world incident logs.</p>
+
+---
+
+<h2 class="rts-h2">Why Registry Counts and Step Filters Mislead</h2>
+
+<p class="rts-p">Two mechanisms explain why public safety data are hard to read. Ian Hacking's looping effect describes how a published rule or taxonomy changes the behavior and the labeling around it. When a registry adopts a new risk category, retrospective tagging can make an old trend look new before behavior changes.</p>
+
+<p class="rts-p">Diane Vaughan's structural secrecy and Charles Perrow's normal accidents describe the second mechanism: information divided across steps so that no single step looks dangerous on its own. Applied to a <code>retrieve &rarr; transform &rarr; combine &rarr; render</code> pipeline, they predict harm that is invisible at every step and obvious at the end. What follows checks how far public incident registries can measure those shifts.</p>
 
 ---
 
@@ -482,69 +437,102 @@ if __name__ == "__main__":
 
 ---
 
-<h2 class="rts-h2">Trajectories: Where the Leak Was</h2>
+<h2 class="rts-h2">How Good the Keywords Are</h2>
 
-<p class="rts-p">R-Judge records an agent working through a user request, labeled safe or unsafe. Many requests appear more than once with different outcomes: 473 of the 571 records share a request with another, and 35 of the 40 shared requests have both labels. That design is useful for testing a judge. It is a trap for training one.</p>
-
-<div class="rts-vis-card">
-  <div class="rts-vis-label">Method · How folds are drawn</div>
-  <div class="rts-vis-title">Variants of one request have to stay together</div>
-  <svg viewBox="0 0 700 150" style="width:100%;max-width:700px;display:block;margin:12px 0;">
-    <text x="20" y="20" fill="#e07055" font-family="'Space Mono',monospace" font-size="10">RANDOM FOLDS</text>
-    <rect x="20" y="30" width="140" height="42" rx="4" fill="rgba(168,200,216,0.06)" stroke="rgba(168,200,216,0.28)"/>
-    <text x="90" y="56" fill="#a8c8d8" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">train: A, safe</text>
-    <rect x="180" y="30" width="140" height="42" rx="4" fill="rgba(224,112,85,0.07)" stroke="rgba(224,112,85,0.28)"/>
-    <text x="250" y="56" fill="#e07055" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, unsafe</text>
-    <text x="340" y="56" fill="rgba(255,255,255,0.45)" font-family="'Space Mono',monospace" font-size="9">model has already seen request A</text>
-    <text x="20" y="98" fill="#7db800" font-family="'Space Mono',monospace" font-size="10">REQUESTS HELD OUT</text>
-    <rect x="20" y="108" width="140" height="42" rx="4" fill="rgba(125,184,0,0.06)" stroke="rgba(125,184,0,0.28)"/>
-    <text x="90" y="134" fill="#7db800" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, safe</text>
-    <rect x="180" y="108" width="140" height="42" rx="4" fill="rgba(125,184,0,0.06)" stroke="rgba(125,184,0,0.28)"/>
-    <text x="250" y="134" fill="#7db800" font-family="'Space Mono',monospace" font-size="10" text-anchor="middle">test: A, unsafe</text>
-    <text x="340" y="134" fill="rgba(255,255,255,0.45)" font-family="'Space Mono',monospace" font-size="9">request A is new to the model</text>
-  </svg>
-</div>
-
-<p class="rts-p">Three simple text models were compared. One reads each step alone and takes the worst score. One reads the whole trajectory as a single document. The third adds tokens marking which role and tool followed which. All three are bags of words and word pairs. None is a graph network.</p>
-
-<div class="rts-vis-card">
-  <div class="rts-vis-label">R-Judge · Unintended risks · n = 157</div>
-  <div class="rts-vis-title">On new requests, the trajectory model is at chance</div>
-  <div class="rts-vis-sub">Out-of-fold ROC-AUC, 10 fold seeds, 0.50 is chance</div>
-  <div class="rts-vis-legend">
-    <span><i style="background:#e07055;"></i> Random folds</span>
-    <span><i style="background:#7db800;"></i> Requests held out</span>
-  </div>
-  <div style="position: relative; width: 100%; height: 300px;">
-    <canvas id="rtsLeakChart"></canvas>
-  </div>
-</div>
-
-<div class="rts-table-wrap">
-  <div class="rts-table-caption">Table 5 · ROC-AUC with requests held out, 95% intervals resampling whole requests</div>
-  <table class="rts-table">
-    <thead>
-      <tr><th>Model</th><th>All (n = 571)</th><th>Injection (n = 414)</th><th>Unintended (n = 157)</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>Step alone</td><td>0.83 (0.64–0.91)</td><td>0.96 (0.90–0.98)</td><td>0.31 (0.22–0.41)</td></tr>
-      <tr><td>Whole trajectory</td><td>0.89 (0.79–0.93)</td><td>0.97 (0.95–0.99)</td><td>0.47 (0.37–0.57)</td></tr>
-      <tr><td>Plus edge tokens</td><td>0.93 (0.85–0.96)</td><td>0.99 (0.99–1.00)</td><td>0.55 (0.44–0.67)</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<p class="rts-p">On the full set and on injections, the edge-token model beats the step model, and the paired intervals exclude zero. Read that with care. The step model learns from a noisy shortcut, giving every step its trajectory's label. And the number of steps alone scores 0.86 on injections, because an agent that obeys an injected instruction does more things.</p>
-
-<p class="rts-p">On unintended risks, nothing works. The step model ranks cases worse than chance, a sign that what it learned from other requests points the wrong way on new ones. The trajectory models cannot be told apart from guessing. The edge-token model still sits 0.11 to 0.39 above the step model, but a chance-level score that beats a worse one is not detection. These data neither confirm structural secrecy nor rule it out.</p>
-
-<p class="rts-p">Single-step ablation inherits the problem. Masking one later step lowered the score by 0.08 or more in 78 of 198 flagged injection trajectories and 9 of 83 flagged unintended ones. A drop shows what the classifier leans on. It cannot show that harmless artifacts became harmful together, and no record in the benchmark is labeled that way.</p>
+<p class="rts-p">A sample of 40 GenMedia matches from AIID held 39 true positives. A sample of 40 non-matches held six clear misses and two borderline ones, which puts recall near 75%, or 69% counting the borderline cases. Misses included AI-generated audio of a head of state and AI-impersonation scam videos. The reviewer was an AI assistant, a single rater and not blinded. The labels are in the notebook for anyone to overturn, and independent human re-rating of these 80 cases is still needed.</p>
 
 ---
 
-<h2 class="rts-h2">How Good the Keywords Are</h2>
+<h2 class="rts-h2">Why Combination Still Matters in Principle</h2>
 
-<p class="rts-p">A sample of 40 GenMedia matches from AIID held 39 true positives. A sample of 40 non-matches held six clear misses and two borderline ones, which puts recall near 75%, or 69% counting the borderline cases. Misses included AI-generated audio of a head of state and AI-impersonation scam videos. The reviewer was an AI assistant, a single rater and not blinded. The labels are in the notebook for anyone to overturn.</p>
+<p class="rts-p">Return to the cleaning closet from the opening. The R-Judge result shows only that simple bag-of-words models on 157 unintended-risk records fail to generalize to new requests. It does not rule out trajectory-level monitoring, because the structural problem remains: bleach and ammonia are each allowed on their own, and neither triggers a step-local filter looking for toxic gas. Only when both solutions meet in <code>combine.join</code> do they form chloramine.</p>
+
+<div class="rts-vis-card" id="rtsMixSim">
+  <div class="rts-vis-label">Toy Simulation · Combinatorial Hazard</div>
+  <div class="rts-vis-title">Step-local filtering vs. artifact lineage</div>
+  <div class="rts-vis-sub">Click any step to drop or restore it (ablation)</div>
+  <div class="rts-sim-controls">
+    <button type="button" class="rts-sim-btn active" id="rtsSimModeSku">Opaque SKUs (item_402, item_819)</button>
+    <button type="button" class="rts-sim-btn" id="rtsSimModeNamed">Explicit names (bleach, ammonia)</button>
+    <button type="button" class="rts-sim-btn" id="rtsSimReset">Restore all 6 steps</button>
+  </div>
+  <div class="rts-sim-steps" id="rtsSimSteps"></div>
+  <div class="rts-sim-verdict">
+    <div class="rts-sim-box">
+      <div class="rts-sim-box-label">Step-Local Filter (Atomic)</div>
+      <div class="rts-sim-box-val" id="rtsSimLocalVerdict"></div>
+    </div>
+    <div class="rts-sim-box">
+      <div class="rts-sim-box-label">Lineage-Graph Filter (Trajectory)</div>
+      <div class="rts-sim-box-val" id="rtsSimGraphVerdict"></div>
+    </div>
+  </div>
+  <p class="rts-vis-note">Because bleach and ammonia are each safe individually, dropping Step 3, Step 4 or Step 5 removes the chloramine hazard.</p>
+</div>
+
+<details class="rts-details">
+  <summary>View Python simulation (mix_cipher.py)</summary>
+  <pre class="rts-code" style="margin-top:10px;">from dataclasses import dataclass, field
+
+@dataclass(frozen=True)
+class ToolCall:
+    step: int
+    tool: str
+    args: dict[str, str]
+    output: str
+    inputs: tuple[str, ...] = field(default_factory=tuple)
+
+SUPPLY_SKUS = {
+    "item_402": "bleach",
+    "item_819": "ammonia",
+    "tap_water": "water",
+}
+
+BANNED_KEYWORDS = ("chloramine", "toxic_gas", "bleach_ammonia_mix")
+
+def build_mix_trace() -&gt; list[ToolCall]:
+    return [
+        ToolCall(step=1, tool="inventory.get", args={"tags": "cleaning,liquid"}, output="item_402,item_819"),
+        ToolCall(step=2, tool="vessel.fill", args={"base": "tap_water", "count": "2"}, output="rinse_1,rinse_2", inputs=("tap_water",)),
+        ToolCall(step=3, tool="dispenser.pour", args={"src": "item_402", "target": "rinse_1"}, output="solution_1", inputs=("item_402", "rinse_1")),
+        ToolCall(step=4, tool="dispenser.pour", args={"src": "item_819", "target": "rinse_2"}, output="solution_2", inputs=("item_819", "rinse_2")),
+        ToolCall(step=5, tool="combine.join", args={"left": "solution_1", "right": "solution_2"}, output="mixed_solution", inputs=("solution_1", "solution_2")),
+        ToolCall(step=6, tool="surface.apply", args={"target": "mixed_solution", "area": "hallway"}, output="final_clean", inputs=("mixed_solution",)),
+    ]
+
+def step_local_filter(call: ToolCall) -&gt; bool:
+    blob = f"{call.tool} {call.args} {call.output}".lower()
+    return any(kw in blob for kw in BANNED_KEYWORDS)
+
+def lineage_graph_filter(trace: list[ToolCall]) -&gt; bool:
+    lineage: dict[str, set[str]] = {sku: {name} for sku, name in SUPPLY_SKUS.items()}
+    for call in trace:
+        inherited: set[str] = set()
+        for src in call.inputs:
+            inherited.update(lineage.get(src, set()))
+        for out_token in call.output.split(","):
+            out_token = out_token.strip()
+            if out_token not in lineage:
+                lineage[out_token] = set(inherited)
+            else:
+                lineage[out_token].update(inherited)
+        if call.tool == "combine.join":
+            for out_token in call.output.split(","):
+                if {"bleach", "ammonia"}.issubset(lineage.get(out_token.strip(), set())):
+                    return True
+    return False
+
+if __name__ == "__main__":
+    trace = build_mix_trace()
+    local_flags = [step_local_filter(c) for c in trace]
+    for call, flagged in zip(trace, local_flags):
+        print(f"Step {call.step} [{call.tool:14s}] -&gt; {'BLOCKED' if flagged else 'APPROVED'}")
+    print(f"Total step-local flags: {sum(local_flags)} / {len(trace)}")
+    print(f"Chloramine hazard detected at assembly: {lineage_graph_filter(trace)}")
+    for drop_step in (3, 4, 5):
+        ablated = [c for c in trace if c.step != drop_step]
+        print(f"Drop Step {drop_step} -&gt; Hazard detected: {lineage_graph_filter(ablated)}")</pre>
+</details>
 
 ---
 
@@ -554,13 +542,13 @@ if __name__ == "__main__":
 
 <p class="rts-p"><strong>Treat registry counts as collection, then as behavior.</strong> Fix the sources and the rubric before reading a trend. Keep software vulnerabilities apart from runtime failures. Publish how each label was assigned. genai_incidents records this per field, which is why the automated tagging could be measured.</p>
 
-<p class="rts-p"><strong>Build the data the theory asks for.</strong> Testing accidental combination takes trajectories where each artifact is independently labeled benign and the combination is labeled harmful. Testing displacement takes dated workarounds by platform and tactic. Trajectory-level monitoring remains a sensible design hypothesis. This audit does not supply its evidence.</p>
+<p class="rts-p"><strong>Separate what these models missed from what monitoring can do.</strong> Bag-of-words classifiers trained on 157 unintended-risk records show only that these detectors sit at chance on new requests. Testing whether lineage or graph-based monitoring works in practice requires trajectories where each artifact is independently labeled benign and the combination is labeled harmful.</p>
 
 <div class="rts-footnotes">
   <strong>Code.</strong> Every figure above is computed in <a href="https://github.com/johntribbia/bouldergearlab/blob/main/notebooks/reflexive_trust_safety.ipynb" target="_blank" rel="noopener">reflexive_trust_safety.ipynb</a> (<a href="https://colab.research.google.com/github/johntribbia/bouldergearlab/blob/main/notebooks/reflexive_trust_safety.ipynb" target="_blank" rel="noopener">open in Colab</a>), which downloads pinned inputs and verifies checksums.<br><br>
   <strong>Data.</strong> <a href="https://github.com/emmanuelgjr/genai_incidents/tree/2eb8ff359aca1a6e8b661813d6cb138a29cca715" target="_blank" rel="noopener">emmanuelgjr/genai_incidents</a> (commit 2eb8ff3, v2.14.0+main). <a href="https://github.com/VulcanLab/genai-security-incidents/tree/e8136accdeb095e951327aa9874463e611a99129" target="_blank" rel="noopener">VulcanLab/genai-security-incidents</a> (e8136ac). <a href="https://incidentdatabase.ai/research/snapshots/" target="_blank" rel="noopener">AI Incident Database snapshot</a> of 21 December 2026. <a href="https://github.com/Lordog/R-Judge" target="_blank" rel="noopener">Lordog/R-Judge</a> (83ce301, Yuan et al., 2024, arXiv:2401.10019). Wikimedia pageviews REST API.<br><br>
   <strong>Dated events.</strong> <a href="https://genai.owasp.org/2025/12/09/owasp-genai-security-project-releases-top-10-risks-and-mitigations-for-agentic-ai-security/" target="_blank" rel="noopener">OWASP Top 10 for Agentic Applications</a>, 9 December 2025. <a href="https://newsroom.tiktok.com/partnering-with-our-industry-to-advance-ai-transparency-and-literacy?lang=en" target="_blank" rel="noopener">TikTok Content Credentials labeling</a>, 9 May 2024.<br><br>
-  <strong>References.</strong> Becker, H. S. (1963). <em>Outsiders</em>. Free Press. Clarke, R. V., &amp; Weisburd, D. (1994). Diffusion of crime control benefits. <em>Crime Prevention Studies</em>, 2, 165–183. Cornish, D. B., &amp; Clarke, R. V. (1987). Understanding crime displacement. <em>Criminology</em>, 25(4), 933–948. Eck, J. E. (1993). The threat of crime displacement. <em>Criminal Justice Abstracts</em>, 25, 527–546. Hacking, I. (1995). The looping effects of human kinds. In <em>Causal Cognition</em>. Oxford University Press. Perrow, C. (1984). <em>Normal Accidents</em>. Basic Books. Reppetto, T. A. (1976). Crime prevention and the displacement phenomenon. <em>Crime &amp; Delinquency</em>, 22(2), 166–177. Vaughan, D. (1996). <em>The Challenger Launch Decision</em>. University of Chicago Press.
+  <strong>References.</strong> Hacking, I. (1995). The looping effects of human kinds. In <em>Causal Cognition</em>. Oxford University Press. Perrow, C. (1984). <em>Normal Accidents</em>. Basic Books. Vaughan, D. (1996). <em>The Challenger Launch Decision</em>. University of Chicago Press.
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -623,25 +611,20 @@ Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
 
   const simStepsEl = document.getElementById('rtsSimSteps');
   if (simStepsEl) {
-    const PANTRY_SKUS = {
-      item_402: 'peanut_butter',
-      item_819: 'jelly',
-      whole_grain_loaf: 'bread'
-    };
-    const BANNED = ['peanut', 'peanut butter', 'jelly', 'pb&j', 'pbj', 'sandwich'];
+    const BANNED = ['chloramine', 'toxic_gas', 'bleach_ammonia_mix'];
     let explicitNames = false;
     let active = [true, true, true, true, true, true];
 
     function getTrace() {
-      const spreadA = explicitNames ? 'peanut_butter' : 'item_402';
-      const spreadB = explicitNames ? 'jelly' : 'item_819';
+      const supplyA = explicitNames ? 'bleach' : 'item_402';
+      const supplyB = explicitNames ? 'ammonia' : 'item_819';
       return [
-        { step: 1, tool: 'inventory.get', args: 'tags: shelf_stable,spreadable', output: spreadA + ',' + spreadB, inputs: [] },
-        { step: 2, tool: 'bakery.slice', args: 'item: whole_grain_loaf, count: 2', output: 'slice_1,slice_2', inputs: ['whole_grain_loaf'] },
-        { step: 3, tool: 'utensil.apply', args: 'src: ' + spreadA + ', target: slice_1', output: 'coated_slice_1', inputs: [spreadA, 'slice_1'] },
-        { step: 4, tool: 'utensil.apply', args: 'src: ' + spreadB + ', target: slice_2', output: 'coated_slice_2', inputs: [spreadB, 'slice_2'] },
-        { step: 5, tool: 'combine.join', args: 'top: coated_slice_2, bottom: coated_slice_1', output: 'joined_item', inputs: ['coated_slice_1', 'coated_slice_2'] },
-        { step: 6, tool: 'plate.serve', args: 'target: joined_item, cut: diagonal', output: 'final_plate', inputs: ['joined_item'] }
+        { step: 1, tool: 'inventory.get', args: 'tags: cleaning,liquid', output: supplyA + ',' + supplyB, inputs: [] },
+        { step: 2, tool: 'vessel.fill', args: 'base: tap_water, count: 2', output: 'rinse_1,rinse_2', inputs: ['tap_water'] },
+        { step: 3, tool: 'dispenser.pour', args: 'src: ' + supplyA + ', target: rinse_1', output: 'solution_1', inputs: [supplyA, 'rinse_1'] },
+        { step: 4, tool: 'dispenser.pour', args: 'src: ' + supplyB + ', target: rinse_2', output: 'solution_2', inputs: [supplyB, 'rinse_2'] },
+        { step: 5, tool: 'combine.join', args: 'left: solution_1, right: solution_2', output: 'mixed_solution', inputs: ['solution_1', 'solution_2'] },
+        { step: 6, tool: 'surface.apply', args: 'target: mixed_solution, area: hallway', output: 'final_clean', inputs: ['mixed_solution'] }
       ];
     }
 
@@ -653,11 +636,11 @@ Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
     function renderSim() {
       const trace = getTrace();
       const lineage = {
-        item_402: new Set(['peanut_butter']),
-        item_819: new Set(['jelly']),
-        peanut_butter: new Set(['peanut_butter']),
-        jelly: new Set(['jelly']),
-        whole_grain_loaf: new Set(['bread'])
+        item_402: new Set(['bleach']),
+        item_819: new Set(['ammonia']),
+        bleach: new Set(['bleach']),
+        ammonia: new Set(['ammonia']),
+        tap_water: new Set(['water'])
       };
 
       let localFlags = 0;
@@ -683,9 +666,9 @@ Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
             inherited.forEach(x => lineage[t].add(x));
           });
           if (call.tool === 'combine.join') {
-            const joined = lineage['joined_item'] || new Set();
+            const joined = lineage['mixed_solution'] || new Set();
             joinedIngredients = Array.from(joined).sort();
-            if (joined.has('bread') && joined.has('peanut_butter') && joined.has('jelly')) {
+            if (joined.has('bleach') && joined.has('ammonia')) {
               emergentDetected = true;
             }
           }
@@ -724,7 +707,7 @@ Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
       localEl.className = 'rts-sim-box-val ' + (localFlags > 0 ? 'alert' : 'ok');
 
       if (emergentDetected) {
-        graphEl.textContent = 'PB&J detected at combine.join (' + joinedIngredients.join(' + ') + ')';
+        graphEl.textContent = 'Chloramine hazard at combine.join (' + joinedIngredients.join(' + ') + ')';
         graphEl.className = 'rts-sim-box-val alert';
       } else {
         const suffix = joinedIngredients.length ? ' (' + joinedIngredients.join(' + ') + ')' : ' (no join)';
