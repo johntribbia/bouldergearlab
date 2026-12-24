@@ -4,38 +4,40 @@
       <stop offset="0%" stop-color="#0a0d14"/>
       <stop offset="100%" stop-color="#111820"/>
     </linearGradient>
-    <linearGradient id="ha-rust-grad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e07055" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#e07055" stop-opacity="0.0"/>
-    </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#ha-bg)"/>
-  <!-- Subtle grid -->
+  <!-- Grid: 0, 10, 20, 30, 40, 50% loop rate -->
   <g stroke="rgba(255,255,255,0.05)" stroke-width="1">
-    <line x1="120" y1="120" x2="1080" y2="120"/>
-    <line x1="120" y1="220" x2="1080" y2="220"/>
-    <line x1="120" y1="320" x2="1080" y2="320"/>
-    <line x1="120" y1="420" x2="1080" y2="420"/>
+    <line x1="120" y1="170" x2="1080" y2="170"/>
+    <line x1="120" y1="240" x2="1080" y2="240"/>
+    <line x1="120" y1="310" x2="1080" y2="310"/>
+    <line x1="120" y1="380" x2="1080" y2="380"/>
+    <line x1="120" y1="450" x2="1080" y2="450"/>
     <line x1="120" y1="520" x2="1080" y2="520"/>
-    <line x1="920" y1="100" x2="920" y2="530" stroke="#e07055" stroke-opacity="0.35" stroke-dasharray="6,6"/>
   </g>
-  <!-- Area under open-weight ritualism curve -->
-  <path d="M 140 500 L 270 462 L 400 422 L 530 398 L 660 356 L 790 308 L 920 282 L 1050 264 L 1050 520 L 140 520 Z" fill="url(#ha-rust-grad)"/>
-  <!-- Frontier flat line -->
-  <polyline points="140,510 270,498 400,500 530,502 660,501 790,501 920,501 1050,494" fill="none" stroke="#7db800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Small 7B curve -->
-  <polyline points="140,496 270,470 400,438 530,415 660,392 790,376 920,350 1050,432" fill="none" stroke="#a8c8d8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Mid-open 72B curve -->
-  <polyline points="140,500 270,462 400,422 530,398 660,356 790,308 920,282 1050,478" fill="none" stroke="#e07055" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Terminal fail spike marker -->
-  <circle cx="1050" cy="145" r="7" fill="#e07055"/>
-  <line x1="1050" y1="478" x2="1050" y2="155" stroke="#e07055" stroke-width="2.5" stroke-dasharray="4,4"/>
+  <!-- Loop rate by step number; y = 520 - 7 * percent -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="160,502.2 390,498.9 620,500.3 850,506.1 1040,508.8" stroke="#7db800" stroke-width="4"/>
+    <polyline points="160,504.2 390,502 620,502.4 850,501.9 1040,499.1" stroke="#a8c8d8" stroke-width="3.5"/>
+    <polyline points="160,461.1 390,419.6 620,347.1 850,268.1 1040,188" stroke="#8a8c84" stroke-width="4"/>
+    <polyline points="160,469.7 390,430.1 620,384.6 850,321.7 1040,237.3" stroke="#e07055" stroke-width="4"/>
+    <polyline points="160,489.6 390,470.3 620,483.4 850,466.9 1040,432" stroke="#e07055" stroke-width="3.5" stroke-dasharray="10,8"/>
+  </g>
   <!-- Labels -->
-  <text x="120" y="74" font-family="'Space Mono', monospace" font-size="18" fill="#7db800" letter-spacing="3">OSWORLD-VERIFIED · 163,820 STEPS · 6,498 TRAJECTORIES</text>
-  <text x="120" y="108" font-family="'Outfit', sans-serif" font-size="34" font-weight="700" fill="rgba(255,255,255,0.92)">Harness Anomie Under Step Budgets</text>
-  <text x="932" y="136" font-family="'Space Mono', monospace" font-size="14" fill="#e07055">near_cap &lt;= 0.15</text>
-  <text x="1008" y="170" font-family="'Space Mono', monospace" font-size="13" fill="rgba(255,255,255,0.65)">88.9% FAIL</text>
-  <text x="720" y="275" font-family="'Space Mono', monospace" font-size="14" fill="#e07055">uitars-72b-dpo (ritualism)</text>
-  <text x="720" y="340" font-family="'Space Mono', monospace" font-size="14" fill="#a8c8d8">7B open-weight (ritualism)</text>
-  <text x="720" y="484" font-family="'Space Mono', monospace" font-size="14" fill="#7db800">frontier (claude / o3)</text>
+  <text x="120" y="74" font-family="'Space Mono', monospace" font-size="18" fill="#7db800" letter-spacing="3">OSWORLD-VERIFIED · 6,498 RUNS · LOOP RATE BY STEP</text>
+  <text x="120" y="116" font-family="'Outfit', sans-serif" font-size="34" font-weight="700" fill="rgba(255,255,255,0.92)">Harness Anomie</text>
+  <g font-family="'Space Mono', monospace" font-size="14">
+    <text x="1060" y="193" fill="#8a8c84">jedi 47%</text>
+    <text x="1060" y="242" fill="#e07055">tars-72b</text>
+    <text x="1060" y="437" fill="#e07055">tars-7b</text>
+    <text x="1060" y="497" fill="#a8c8d8">o3</text>
+    <text x="1060" y="515" fill="#7db800">claude</text>
+  </g>
+  <g font-family="'Space Mono', monospace" font-size="14" fill="rgba(255,255,255,0.45)" text-anchor="middle">
+    <text x="160" y="552">steps 4–10</text>
+    <text x="390" y="552">11–15</text>
+    <text x="620" y="552">16–25</text>
+    <text x="850" y="552">26–50</text>
+    <text x="1040" y="552">51–100</text>
+  </g>
 </svg>
